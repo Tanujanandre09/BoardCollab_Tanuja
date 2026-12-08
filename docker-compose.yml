@@ -1,0 +1,59 @@
+# BoardCollab full stack: MongoDB (single-node replica set => transactions +
+# change streams), Redis (realtime store + Socket.IO adapter), TWO API/WebSocket
+# instances, and the React app served by nginx, which also load-balances
+# /api and /socket.io across the instances (websocket-only => no sticky sessions).
+#
+#   docker compose up --build        -> http://localhost:8080
+#   docker compose up mongo redis    -> backing services only, for `npm run dev:*`
+services:
+  mongo:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports: ["27017:27017"]
+    volumes: ["mongo-data:/data/db"]
+    healthcheck:
+      # initiates the replica set on first boot, then reports its health
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }).ok }"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["6379:6379"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  server1: &server
+    build: { context: ., dockerfile: server/Dockerfile }
+    environment: &serverEnv
+      NODE_ENV: production
+      PORT: "4000"
+      INSTANCE_ID: server1
+      MONGO_URI: mongodb://mongo:27017/boardcollab?replicaSet=rs0
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      CLIENT_ORIGIN: http://localhost:8080
+    depends_on:
+      mongo: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    restart: unless-stopped
+
+  server2:
+    <<: *server
+    environment:
+      <<: *serverEnv
+      INSTANCE_ID: server2
+
+  client:
+    build: { context: ., dockerfile: client/Dockerfile }
+    ports: ["8080:80"]
+    depends_on: [server1, server2]
+
+volumes:
+  mongo-data:
+  redis-data:

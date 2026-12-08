@@ -1,0 +1,23 @@
+{
+  "name": "boardcollab",
+  "private": true,
+  "version": "1.0.0",
+  "description": "BoardCollab — real-time collaborative whiteboard (MERN + Socket.IO + Redis + OT)",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w server",
+    "dev:client": "npm run dev -w client",
+    "test": "npm test -w shared && npm test -w server && npm test -w client",
+    "loadtest": "npm run loadtest -w server"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "allowScripts": {
+    "esbuild@0.21.5": true
+  }
+}

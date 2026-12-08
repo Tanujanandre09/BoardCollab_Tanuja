@@ -1,0 +1,1 @@
+{"users":50,"instances":2,"seededElements":0,"durationSec":20,"opsCommitted":497,"opsPerSec":24.9,"deliveries":24353,"deliveryRatio":1,"errors":0,"disconnects":0,"previewBatchesReceived":24136,"syncLatencyMs":{"p50":6.4,"p95":16.3,"p99":28,"max":109.2},"ackLatencyMs":{"p50":7.4,"p95":16.6,"p99":28.5},"joinMs":{"p50":1.7,"p95":4.8}}
